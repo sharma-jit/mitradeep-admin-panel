@@ -5,7 +5,7 @@
 {% block content %}
 <div class="grid-2-1">
   <div class="card">
-    <div class="card-header"><h3>Configured Add-on Services ({{ addons|length }})</h3></div>
+    <div class="card-header"><h3><i class="bi bi-puzzle"></i> Configured Add-on Services ({{ addons|length }})</h3></div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Service</th><th>Pricing</th><th>Status</th><th>Actions</th></tr></thead>
@@ -17,11 +17,14 @@
             <td><span class="badge {% if a.is_active %}badge-success{% else %}badge-slate{% endif %}">{{ 'Active' if a.is_active else 'Inactive' }}</span></td>
             <td>
               <div class="flex">
+                <button type="button" class="btn btn-outline btn-sm"
+                  data-id="{{ a.id }}" data-name="{{ a.name }}" data-price="{{ a.price_label }}" data-base="{{ a.base_price or 0 }}" data-desc="{{ a.description or '' }}"
+                  onclick="editAddon(this)"><i class="bi bi-pencil"></i> Edit</button>
                 <form method="POST" action="{{ url_for('addon_toggle', addon_id=a.id) }}">
                   <button class="btn btn-outline btn-sm">{{ 'Disable' if a.is_active else 'Enable' }}</button>
                 </form>
                 <form method="POST" action="{{ url_for('addon_delete', addon_id=a.id) }}" onsubmit="return confirm('Delete add-on?');">
-                  <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                  <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
                 </form>
               </div>
             </td>
@@ -33,15 +36,15 @@
   </div>
 
   <div class="card">
-    <div class="card-header"><h3>Add New Add-on Service</h3></div>
+    <div class="card-header"><h3><i class="bi bi-plus-circle"></i> Add New Add-on Service</h3></div>
     <div class="card-body">
       <form method="POST">
         <div class="form-group">
-          <label>Service Name *</label>
+          <label>Service Name <span style="color:#dc2626;">*</span></label>
           <input type="text" name="name" class="form-control" required placeholder="e.g., Payment gateway integration">
         </div>
         <div class="form-group">
-          <label>Price Label *</label>
+          <label>Price Label <span style="color:#dc2626;">*</span></label>
           <input type="text" name="price_label" class="form-control" required placeholder="e.g., ₹2,999–₹5,999">
         </div>
         <div class="form-group">
@@ -50,11 +53,46 @@
         </div>
         <div class="form-group">
           <label>Description</label>
-          <textarea name="description" class="form-control"></textarea>
+          <textarea name="description" class="form-control" placeholder="Brief description of this add-on..."></textarea>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;"><i class="bi bi-plus-lg"></i> Add Service</button>
       </form>
     </div>
   </div>
 </div>
+
+<!-- Edit Add-on Modal -->
+<div class="modal-overlay" id="editAddonModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h3><i class="bi bi-pencil-square"></i> Edit Add-on Service</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editAddonModal')">&times;</button>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="editAddonForm">
+        <div class="form-group"><label>Service Name <span style="color:#dc2626;">*</span></label><input type="text" name="name" id="ea_name" class="form-control" required></div>
+        <div class="form-group"><label>Price Label <span style="color:#dc2626;">*</span></label><input type="text" name="price_label" id="ea_price" class="form-control" required></div>
+        <div class="form-group"><label>Base Price (₹)</label><input type="number" step="any" name="base_price" id="ea_base" class="form-control"></div>
+        <div class="form-group"><label>Description</label><textarea name="description" id="ea_desc" class="form-control"></textarea></div>
+        <div class="flex" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editAddonModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editAddon(btn) {
+  document.getElementById('editAddonForm').action = `/addons/${btn.dataset.id}/edit`;
+  document.getElementById('ea_name').value = btn.dataset.name;
+  document.getElementById('ea_price').value = btn.dataset.price;
+  document.getElementById('ea_base').value = btn.dataset.base;
+  document.getElementById('ea_desc').value = btn.dataset.desc;
+  openModal('editAddonModal');
+}
+</script>
 {% endblock %}

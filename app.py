@@ -699,13 +699,27 @@ def create_app():
         clients = Client.query.order_by(Client.name.asc()).all()
         leads = Lead.query.order_by(Lead.created_at.desc()).all()
         addons = AddonService.query.filter_by(is_active=True).all()
+        selected_package_id = request.args.get("package_id", type=int)
+        selected_lead_id = request.args.get("lead_id", type=int)
+        selected_lead = db.session.get(Lead, selected_lead_id) if selected_lead_id else None
+        if selected_lead and not selected_package_id and selected_lead.package_id:
+            selected_package_id = selected_lead.package_id
         default_terms = (
             "Payment Terms: 50% advance before project start, 30% after design approval / milestone, "
             "20% before final delivery/handover.\n"
             "Domain, hosting, premium plugins & paid APIs billed separately as applicable.\n"
             "GST extra as applicable. Written scope, timeline & revision limits apply."
         )
-        return render_template("quotation_form.html", packages=packages, clients=clients, leads=leads, addons=addons, default_terms=default_terms)
+        return render_template(
+            "quotation_form.html",
+            packages=packages,
+            clients=clients,
+            leads=leads,
+            addons=addons,
+            default_terms=default_terms,
+            selected_package_id=selected_package_id,
+            selected_lead=selected_lead,
+        )
 
     @app.route("/quotations/<int:quote_id>")
     @login_required

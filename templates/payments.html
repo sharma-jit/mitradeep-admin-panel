@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments (50 / 30 / 20 Milestones){% endblock %}
+
+{% block content %}
+<div class="grid-3 mb-3">
+  <div class="kpi-card">
+    <div><div class="kpi-label">Total Received</div><div class="kpi-value" style="color:#059669;">{{ total_received|inr }}</div></div>
+    <div class="kpi-icon bg-emerald"><i class="bi bi-check-circle"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div><div class="kpi-label">Pending Entries</div><div class="kpi-value" style="color:#d97706;">{{ total_pending|inr }}</div></div>
+    <div class="kpi-icon bg-amber"><i class="bi bi-hourglass-split"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div><div class="kpi-label">Standard Payment Terms</div><div class="kpi-sub" style="margin:0;color:#334155;font-weight:600;">50% Advance &bull; 30% Approval &bull; 20% Handover</div></div>
+    <div class="kpi-icon bg-indigo"><i class="bi bi-shield-check"></i></div>
+  </div>
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header"><h3>Payment History</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Project / Client</th><th>Milestone</th><th>Mode</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td class="text-sm">{{ p.payment_date }}</td>
+            <td><strong>{{ p.project.project_code }}</strong><br><span class="text-muted text-sm">{{ p.client.company_name or p.client.name }}</span></td>
+            <td class="text-sm">{{ p.milestone }}</td>
+            <td class="text-sm">{{ p.payment_mode }}{% if p.reference_no %}<br><span class="text-muted">{{ p.reference_no }}</span>{% endif %}</td>
+            <td><strong>{{ p.amount|inr }}</strong></td>
+            <td><span class="badge {% if p.status == 'Received' %}badge-success{% else %}badge-warning{% endif %}">{{ p.status }}</span></td>
+            <td>
+              <form method="POST" action="{{ url_for('payment_delete', pay_id=p.id) }}" onsubmit="return confirm('Delete payment entry?');">
+                <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-muted" style="text-align:center;">No payments recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Record Payment</h3></div>
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label>Project *</label>
+          <select name="project_id" class="form-control" required>
+            {% for pr in projects %}<option value="{{ pr.id }}">{{ pr.project_code }} — {{ pr.client.company_name or pr.client.name }} (Due: {{ pr.pending_amount|inr }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Milestone</label>
+          <select name="milestone" class="form-control">
+            <option>Advance (50%)</option>
+            <option>Design Approval (30%)</option>
+            <option>Final Delivery (20%)</option>
+            <option>Renewal / AMC</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Amount (₹) *</label><input type="number" step="any" name="amount" class="form-control" required></div>
+          <div class="form-group"><label>Date</label><input type="date" name="payment_date" class="form-control" value="{{ today }}"></div>
+          <div class="form-group">
+            <label>Mode</label>
+            <select name="payment_mode" class="form-control">
+              <option>UPI</option><option>Bank Transfer</option><option>Cash</option><option>Cheque</option><option>Card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status" class="form-control"><option>Received</option><option>Pending</option></select>
+          </div>
+        </div>
+        <div class="form-group"><label>Reference / UTR No.</label><input type="text" name="reference_no" class="form-control"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Payment</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

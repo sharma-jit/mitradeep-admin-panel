@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ q.quote_number }}{% endblock %}
+{% block page_title %}Quotation {{ q.quote_number }}{% endblock %}
+
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-outline btn-sm no-print"><i class="bi bi-printer"></i> Print / Save PDF</button>
+<form method="POST" action="{{ url_for('quotation_convert', quote_id=q.id) }}" class="no-print" style="display:inline;">
+  <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-arrow-right-circle"></i> Convert to Project</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="no-print mb-2 flex-between" style="max-width:780px;margin:0 auto 16px;">
+  <a href="{{ url_for('quotations') }}" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left"></i> All Quotations</a>
+  <form method="POST" action="{{ url_for('quotation_status', quote_id=q.id) }}" class="flex">
+    <span class="text-sm text-muted">Status:</span>
+    <select name="status" class="form-control" style="width:140px;padding:5px 10px;" onchange="this.form.submit()">
+      {% for st in ['Draft', 'Sent', 'Accepted', 'Rejected'] %}
+        <option value="{{ st }}" {% if q.status == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="quote-paper">
+  <div class="quote-hero">
+    <div>
+      <div class="quote-kicker">{{ q.package_type|upper }} DEVELOPMENT &middot; Quotation</div>
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;">{{ q.title }}</h2>
+      <p style="margin:0;color:#cbd5e1;font-size:13.5px;max-width:440px;">{{ q.subtitle or 'Custom tailored solution by Mitradeep Technologies, Jaipur.' }}</p>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:12px;color:#a5b4fc;">{{ q.quote_number }}</div>
+      <div style="font-size:32px;font-weight:800;margin:4px 0;">{{ q.total_amount|inr }}{% if q.gst_extra %}+{% endif %}</div>
+      <div style="font-size:12px;color:#cbd5e1;">Mitradeep Technologies</div>
+    </div>
+  </div>
+
+  <div class="quote-body">
+    <div class="flex-between mb-3" style="padding-bottom:16px;border-bottom:1px solid var(--border);">
+      <div>
+        <div class="text-muted text-sm" style="text-transform:uppercase;font-weight:600;letter-spacing:0.06em;">Prepared For</div>
+        <strong style="font-size:15px;">{{ q.client_company or q.client_name }}</strong>
+        <div class="text-sm text-muted">{{ q.client_name }}{% if q.client_phone %} &bull; {{ q.client_phone }}{% endif %}{% if q.client_email %} &bull; {{ q.client_email }}{% endif %}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="text-sm text-muted">Date: <strong>{{ q.created_at.strftime('%d %b %Y') }}</strong></div>
+        {% if q.valid_until %}<div class="text-sm text-muted">Valid Until: <strong>{{ q.valid_until.strftime('%d %b %Y') }}</strong></div>{% endif %}
+      </div>
+    </div>
+
+    {% if q.included_features %}
+      <h4 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Package Includes</h4>
+      <ul class="quote-checklist">
+        {% for feat in q.included_features.splitlines() if feat.strip() %}
+          <li><i class="bi bi-check-circle-fill"></i><span>{{ feat }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+      <table>
+        <thead><tr><th>Description</th><th style="text-align:right;">Amount</th></tr></thead>
+        <tbody>
+          {% for item in q.items %}
+          <tr>
+            <td><strong>{{ item.description }}</strong>{% if item.note %} <span class="text-muted text-sm">({{ item.note }})</span>{% endif %}</td>
+            <td style="text-align:right;font-weight:600;">
+              {% if item.is_as_applicable %}
+                <span class="text-muted">As applicable</span>
+              {% else %}
+                {{ item.amount|inr }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% if q.discount and q.discount > 0 %}
+          <tr>
+            <td class="text-muted">Discount</td>
+            <td style="text-align:right;color:#059669;font-weight:600;">-{{ q.discount|inr }}</td>
+          </tr>
+          {% endif %}
+          <tr style="background:#f8fafc;">
+            <td><strong style="font-size:15px;">Total Estimated Investment</strong></td>
+            <td style="text-align:right;"><strong style="font-size:18px;color:#4f46e5;">{{ q.total_amount|inr }}{% if q.gst_extra %}+{% endif %}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:22px;padding:16px 18px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);">
+      <strong style="font-size:12.5px;text-transform:uppercase;letter-spacing:0.05em;color:#334155;">Terms &amp; Payment Milestones</strong>
+      <p style="margin:8px 0 0;font-size:12.8px;color:#475569;white-space:pre-line;">{{ q.terms_text }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

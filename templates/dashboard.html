@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid-4 mb-3">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Website Packages</div>
+      <div class="kpi-value">{{ website_count }}</div>
+      <div class="kpi-sub"><a href="{{ url_for('packages', type='website') }}">Manage website catalog &rarr;</a></div>
+    </div>
+    <div class="kpi-icon bg-indigo"><i class="bi bi-globe2"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Software Packages</div>
+      <div class="kpi-value">{{ software_count }}</div>
+      <div class="kpi-sub"><a href="{{ url_for('packages', type='software') }}">Manage software catalog &rarr;</a></div>
+    </div>
+    <div class="kpi-icon bg-sky"><i class="bi bi-cpu"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Active Leads</div>
+      <div class="kpi-value">{{ leads_count }}</div>
+      <div class="kpi-sub">{{ quotes_count }} open quotations</div>
+    </div>
+    <div class="kpi-icon bg-amber"><i class="bi bi-funnel"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Revenue Received</div>
+      <div class="kpi-value">{{ revenue_received|inr }}</div>
+      <div class="kpi-sub">Pending: {{ pending_revenue|inr }}</div>
+    </div>
+    <div class="kpi-icon bg-emerald"><i class="bi bi-currency-rupee"></i></div>
+  </div>
+</div>
+
+<div class="grid-2-1 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="bi bi-bar-chart-line"></i> Lead Pipeline Overview</h3>
+      <a href="{{ url_for('leads') }}" class="btn btn-outline btn-sm">View All Leads</a>
+    </div>
+    <div class="card-body">
+      <div style="height:260px;">
+        <canvas id="leadChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="bi bi-bullseye"></i> Today's Sales Target</h3>
+      <a href="{{ url_for('sales_tracker') }}" class="btn btn-outline btn-sm">Update</a>
+    </div>
+    <div class="card-body">
+      {% set calls = today_log.calls_made if today_log else 0 %}
+      {% set vcalls = today_log.vendor_calls if today_log else 0 %}
+      {% set interested = today_log.interested_count if today_log else 0 %}
+      {% set adv = today_log.advance_collected if today_log else 0 %}
+
+      <div class="mb-2">
+        <div class="flex-between text-sm"><span>Cold Calls</span><strong>{{ calls }} / 40</strong></div>
+        <div class="progress mt-1"><div class="progress-bar" style="width:{{ [100, (calls / 40 * 100)]|min }}%;"></div></div>
+      </div>
+      <div class="mb-2">
+        <div class="flex-between text-sm"><span>Vendor Calls</span><strong>{{ vcalls }} / 10</strong></div>
+        <div class="progress mt-1"><div class="progress-bar" style="width:{{ [100, (vcalls / 10 * 100)]|min }}%;background:#0284c7;"></div></div>
+      </div>
+      <div class="mb-2">
+        <div class="flex-between text-sm"><span>Interested Prospects</span><strong>{{ interested }} / 8</strong></div>
+        <div class="progress mt-1"><div class="progress-bar" style="width:{{ [100, (interested / 8 * 100)]|min }}%;background:#d97706;"></div></div>
+      </div>
+      <div>
+        <div class="flex-between text-sm"><span>Advance Collected</span><strong>{{ adv|inr }} / ₹50,000</strong></div>
+        <div class="progress mt-1"><div class="progress-bar" style="width:{{ [100, (adv / 50000 * 100)]|min }}%;background:#059669;"></div></div>
+      </div>
+
+      <div style="margin-top:20px;padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);display:flex;justify-content:space-between;">
+        <div><span class="text-muted text-sm">Active Projects</span><br><strong>{{ active_projects }}</strong></div>
+        <div><span class="text-muted text-sm">Total Clients</span><br><strong>{{ clients_count }}</strong></div>
+        <div><span class="text-muted text-sm">Open Quotes</span><br><strong>{{ quotes_count }}</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="bi bi-person-lines-fill"></i> Recent Leads</h3>
+      <a href="{{ url_for('leads') }}" class="btn btn-outline btn-sm">Manage</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Lead</th><th>Source</th><th>Est. Value</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for lead in recent_leads %}
+          <tr>
+            <td><strong>{{ lead.name }}</strong><br><span class="text-muted text-sm">{{ lead.company_name or '—' }}</span></td>
+            <td><span class="badge badge-slate">{{ lead.source }}</span></td>
+            <td>{{ lead.estimated_value|inr }}</td>
+            <td>
+              <span class="badge {% if lead.status == 'Won' %}badge-success{% elif lead.status == 'Quotation Sent' %}badge-indigo{% elif lead.status == 'Interested' %}badge-warning{% elif lead.status == 'Lost' %}badge-danger{% else %}badge-info{% endif %}">
+                {{ lead.status }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted" style="text-align:center;">No leads yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="bi bi-clock-history"></i> Recent Activity</h3>
+      <a href="{{ url_for('activity_logs') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Action</th><th>Details</th><th>By</th></tr></thead>
+        <tbody>
+          {% for log in recent_activities %}
+          <tr>
+            <td><strong>{{ log.action }}</strong></td>
+            <td class="text-muted text-sm">{{ log.details }}</td>
+            <td class="text-sm">{{ log.user_name }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-muted" style="text-align:center;">No activity recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('leadChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ lead_breakdown.keys()|list|tojson }},
+      datasets: [{
+        label: 'Leads',
+        data: {{ lead_breakdown.values()|list|tojson }},
+        backgroundColor: ['#0284c7', '#64748b', '#d97706', '#4f46e5', '#059669', '#dc2626'],
+        borderRadius: 8,
+        maxBarThickness: 48
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

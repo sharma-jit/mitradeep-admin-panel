@@ -11,6 +11,26 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <div id="topLoader"></div>
+  <div id="toastContainer" class="toast-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="toast toast-{{ category }}" role="alert">
+            <div class="toast-icon">
+              {% if category == 'success' %}<i class="bi bi-check-circle-fill"></i>
+              {% elif category == 'danger' %}<i class="bi bi-x-circle-fill"></i>
+              {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill"></i>
+              {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+            </div>
+            <div class="toast-body">{{ msg }}</div>
+            <button type="button" class="toast-close" onclick="dismissToast(this.parentElement)" aria-label="Close">&times;</button>
+            <div class="toast-progress"></div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
@@ -111,19 +131,6 @@
       </header>
 
       <main class="content">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            <div class="flash-stack">
-              {% for category, msg in messages %}
-                <div class="alert alert-{{ category }}">
-                  <span>{{ msg }}</span>
-                  <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;color:inherit;font-size:16px;">&times;</button>
-                </div>
-              {% endfor %}
-            </div>
-          {% endif %}
-        {% endwith %}
-
         {% block content %}{% endblock %}
       </main>
     </div>
@@ -137,6 +144,63 @@
     sb.classList.toggle('open', isOpen);
     bd.classList.toggle('show', isOpen);
   }
+
+  // Toast auto-dismiss & manual close
+  function dismissToast(el) {
+    if (!el || el.classList.contains('hiding')) return;
+    el.classList.add('hiding');
+    setTimeout(() => el.remove(), 260);
+  }
+  document.querySelectorAll('#toastContainer .toast').forEach((t, idx) => {
+    setTimeout(() => dismissToast(t), 4200 + idx * 350);
+  });
+
+  // Top navigation loader bar
+  const loader = document.getElementById('topLoader');
+  function startLoader() {
+    if (!loader) return;
+    loader.classList.remove('done');
+    loader.classList.add('loading');
+  }
+  function stopLoader() {
+    if (!loader) return;
+    loader.classList.remove('loading');
+    loader.classList.add('done');
+    setTimeout(() => loader.classList.remove('done'), 300);
+  }
+  window.addEventListener('pageshow', stopLoader);
+
+  // Instant-feeling prefetch + top loader on internal links
+  const prefetched = new Set();
+  document.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || a.target === '_blank') return;
+    a.addEventListener('mouseenter', () => {
+      if (prefetched.has(href) || href.includes('/logout') || href.includes('/delete')) return;
+      prefetched.add(href);
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = href;
+      document.head.appendChild(link);
+    }, { passive: true });
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
+      startLoader();
+    });
+  });
+
+  // Form submit loader + double-click guard
+  document.querySelectorAll('form').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      if (e.defaultPrevented) return;
+      startLoader();
+      const btn = form.querySelector('button[type="submit"], button:not([type])');
+      if (btn && !btn.classList.contains('is-loading')) {
+        btn.classList.add('is-loading');
+        setTimeout(() => { btn.disabled = true; }, 10);
+      }
+    });
+  });
   </script>
   {% block scripts %}{% endblock %}
 </body>

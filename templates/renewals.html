@@ -28,7 +28,7 @@
     <div class="card-header"><h3>Client Renewal Records</h3></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Client / Item</th><th>Plan</th><th>Renewal Date</th><th>Amount</th><th>Status</th></tr></thead>
+        <thead><tr><th>Client / Item</th><th>Plan</th><th>Renewal Date</th><th>Amount</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for r in records %}
           <tr>
@@ -45,9 +45,14 @@
                 </select>
               </form>
             </td>
+            <td>
+              <form method="POST" action="{{ url_for('renewal_delete', rec_id=r.id) }}" onsubmit="return confirm('Delete renewal record?');">
+                <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="text-muted" style="text-align:center;">No renewal records yet.</td></tr>
+          <tr><td colspan="6" class="text-muted" style="text-align:center;">No renewal records yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>

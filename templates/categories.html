@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Package Categories{% endblock %}
+
+{% block content %}
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header"><h3>All Categories</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Catalog</th><th>Packages</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <td><strong>{{ c.name }}</strong><br><span class="text-muted text-sm">{{ c.description }}</span></td>
+            <td><span class="badge {% if c.package_type == 'website' %}badge-indigo{% else %}badge-info{% endif %}">{{ c.package_type|title }}</span></td>
+            <td>{{ c.packages|length }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('category_delete', cat_id=c.id) }}" onsubmit="return confirm('Delete category?');">
+                <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted" style="text-align:center;">No categories found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Add Category</h3></div>
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label>Category Name *</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g., E-Commerce Packages">
+        </div>
+        <div class="form-group">
+          <label>Catalog Type</label>
+          <select name="package_type" class="form-control">
+            <option value="website">Website Packages</option>
+            <option value="software">Software Packages</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" class="form-control"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Sort Order</label>
+          <input type="number" name="sort_order" class="form-control" value="1">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="bi bi-plus-lg"></i> Add Category</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

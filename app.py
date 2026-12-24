@@ -392,6 +392,23 @@ def create_app():
         all_cats = PackageCategory.query.order_by(PackageCategory.package_type.desc(), PackageCategory.sort_order.asc()).all()
         return render_template("categories.html", categories=all_cats)
 
+    @app.route("/categories/<int:cat_id>/edit", methods=["POST"])
+    @login_required
+    def category_edit(cat_id):
+        cat = db.get_or_404(PackageCategory, cat_id)
+        name = request.form.get("name", "").strip()
+        if not name:
+            flash("Category name is required.", "danger")
+            return redirect(url_for("categories"))
+        cat.name = name
+        cat.package_type = request.form.get("package_type", cat.package_type)
+        cat.description = request.form.get("description", "").strip()
+        cat.sort_order = request.form.get("sort_order", type=int) or 0
+        db.session.commit()
+        log_action("Updated Category", "Category", cat.id, cat.name)
+        flash(f"Category '{cat.name}' updated.", "success")
+        return redirect(url_for("categories"))
+
     @app.route("/categories/<int:cat_id>/delete", methods=["POST"])
     @login_required
     def category_delete(cat_id):
@@ -423,6 +440,24 @@ def create_app():
             return redirect(url_for("addons"))
         items = AddonService.query.order_by(AddonService.sort_order.asc(), AddonService.id.asc()).all()
         return render_template("addons.html", addons=items)
+
+    @app.route("/addons/<int:addon_id>/edit", methods=["POST"])
+    @login_required
+    def addon_edit(addon_id):
+        addon = db.get_or_404(AddonService, addon_id)
+        name = request.form.get("name", "").strip()
+        price_label = request.form.get("price_label", "").strip()
+        if not name or not price_label:
+            flash("Service name and price label are required.", "danger")
+            return redirect(url_for("addons"))
+        addon.name = name
+        addon.price_label = price_label
+        addon.base_price = parse_float(request.form.get("base_price"), 0.0) or 0.0
+        addon.description = request.form.get("description", "").strip()
+        db.session.commit()
+        log_action("Updated Add-on", "AddonService", addon.id, name)
+        flash(f"Add-on '{addon.name}' updated.", "success")
+        return redirect(url_for("addons"))
 
     @app.route("/addons/<int:addon_id>/toggle", methods=["POST"])
     @login_required
@@ -483,6 +518,27 @@ def create_app():
         projects = Project.query.order_by(Project.created_at.desc()).all()
         return render_template("renewals.html", plans=plans, records=records, clients=clients, projects=projects)
 
+    @app.route("/renewals/<int:rec_id>/edit", methods=["POST"])
+    @login_required
+    def renewal_edit(rec_id):
+        rec = db.get_or_404(RenewalRecord, rec_id)
+        item_name = request.form.get("item_name", "").strip()
+        if not item_name:
+            flash("Renewal item name is required.", "danger")
+            return redirect(url_for("renewals"))
+        rec.item_name = item_name
+        rec.renewal_plan_id = request.form.get("renewal_plan_id", type=int) or None
+        new_date = parse_date(request.form.get("renewal_date"))
+        if new_date:
+            rec.renewal_date = new_date
+        rec.amount = parse_float(request.form.get("amount"), 0.0) or 0.0
+        rec.status = request.form.get("status", rec.status)
+        rec.notes = request.form.get("notes", "").strip()
+        db.session.commit()
+        log_action("Updated Renewal", "RenewalRecord", rec.id, rec.item_name)
+        flash(f"Renewal '{rec.item_name}' updated.", "success")
+        return redirect(url_for("renewals"))
+
     @app.route("/renewals/<int:rec_id>/status", methods=["POST"])
     @login_required
     def renewal_status(rec_id):
@@ -539,6 +595,30 @@ def create_app():
         all_leads = query.order_by(Lead.created_at.desc()).all()
         pkgs = Package.query.filter_by(is_active=True).order_by(Package.package_type.desc(), Package.name.asc()).all()
         return render_template("leads.html", leads=all_leads, packages=pkgs, status_filter=status_filter, source_filter=source_filter)
+
+    @app.route("/leads/<int:lead_id>/edit", methods=["POST"])
+    @login_required
+    def lead_edit(lead_id):
+        lead = db.get_or_404(Lead, lead_id)
+        name = request.form.get("name", "").strip()
+        if not name:
+            flash("Lead contact name is required.", "danger")
+            return redirect(url_for("leads"))
+        lead.name = name
+        lead.company_name = request.form.get("company_name", "").strip()
+        lead.phone = request.form.get("phone", "").strip()
+        lead.email = request.form.get("email", "").strip()
+        lead.source = request.form.get("source", lead.source)
+        lead.interest_type = request.form.get("interest_type", lead.interest_type)
+        lead.package_id = request.form.get("package_id", type=int) or None
+        lead.estimated_value = parse_float(request.form.get("estimated_value"), 0.0) or 0.0
+        lead.status = request.form.get("status", lead.status)
+        lead.follow_up_date = parse_date(request.form.get("follow_up_date"))
+        lead.notes = request.form.get("notes", "").strip()
+        db.session.commit()
+        log_action("Updated Lead", "Lead", lead.id, lead.name)
+        flash(f"Lead '{lead.name}' updated.", "success")
+        return redirect(url_for("leads"))
 
     @app.route("/leads/<int:lead_id>/status", methods=["POST"])
     @login_required
@@ -896,6 +976,26 @@ def create_app():
         packages = Package.query.filter_by(is_active=True).order_by(Package.name.asc()).all()
         return render_template("projects.html", projects=all_projects, clients=clients, packages=packages)
 
+    @app.route("/projects/<int:proj_id>/edit", methods=["POST"])
+    @login_required
+    def project_edit(proj_id):
+        proj = db.get_or_404(Project, proj_id)
+        title = request.form.get("title", "").strip()
+        if not title:
+            flash("Project title is required.", "danger")
+            return redirect(url_for("projects"))
+        proj.title = title
+        proj.project_type = request.form.get("project_type", proj.project_type)
+        proj.total_value = parse_float(request.form.get("total_value"), proj.total_value) or 0.0
+        proj.status = request.form.get("status", proj.status)
+        proj.start_date = parse_date(request.form.get("start_date")) or proj.start_date
+        proj.target_date = parse_date(request.form.get("target_date"))
+        proj.notes = request.form.get("notes", "").strip()
+        db.session.commit()
+        log_action("Updated Project", "Project", proj.id, f"{proj.project_code}: {proj.title}")
+        flash(f"Project {proj.project_code} updated.", "success")
+        return redirect(url_for("projects"))
+
     @app.route("/projects/<int:proj_id>/status", methods=["POST"])
     @login_required
     def project_status(proj_id):
@@ -1007,6 +1107,28 @@ def create_app():
             return redirect(url_for("users"))
         all_users = User.query.order_by(User.created_at.asc()).all()
         return render_template("users.html", users=all_users)
+
+    @app.route("/users/<int:user_id>/edit", methods=["POST"])
+    @login_required
+    @admin_required
+    def user_edit(user_id):
+        u = db.get_or_404(User, user_id)
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        if not name or not email:
+            flash("Name and email are required.", "danger")
+            return redirect(url_for("users"))
+        u.name = name
+        u.email = email
+        u.role = request.form.get("role", u.role)
+        u.is_active = bool(request.form.get("is_active"))
+        new_pwd = request.form.get("password", "").strip()
+        if new_pwd:
+            u.set_password(new_pwd)
+        db.session.commit()
+        log_action("Updated User", "User", u.id, f"{u.email} ({u.role})")
+        flash(f"User '{u.name}' updated.", "success")
+        return redirect(url_for("users"))
 
     @app.route("/activity-logs")
     @login_required

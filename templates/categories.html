@@ -5,10 +5,10 @@
 {% block content %}
 <div class="grid-2-1">
   <div class="card">
-    <div class="card-header"><h3>All Categories</h3></div>
+    <div class="card-header"><h3><i class="bi bi-tags"></i> All Categories</h3></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Name</th><th>Catalog</th><th>Packages</th><th>Action</th></tr></thead>
+        <thead><tr><th>Name</th><th>Catalog</th><th>Packages</th><th>Actions</th></tr></thead>
         <tbody>
           {% for c in categories %}
           <tr>
@@ -16,9 +16,14 @@
             <td><span class="badge {% if c.package_type == 'website' %}badge-indigo{% else %}badge-info{% endif %}">{{ c.package_type|title }}</span></td>
             <td>{{ c.packages|length }}</td>
             <td>
-              <form method="POST" action="{{ url_for('category_delete', cat_id=c.id) }}" onsubmit="return confirm('Delete category?');">
-                <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
-              </form>
+              <div class="flex">
+                <button type="button" class="btn btn-outline btn-sm"
+                  data-id="{{ c.id }}" data-name="{{ c.name }}" data-type="{{ c.package_type }}" data-desc="{{ c.description or '' }}" data-order="{{ c.sort_order or 0 }}"
+                  onclick="editCategory(this)"><i class="bi bi-pencil"></i> Edit</button>
+                <form method="POST" action="{{ url_for('category_delete', cat_id=c.id) }}" onsubmit="return confirm('Delete category?');">
+                  <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}
@@ -30,11 +35,11 @@
   </div>
 
   <div class="card">
-    <div class="card-header"><h3>Add Category</h3></div>
+    <div class="card-header"><h3><i class="bi bi-plus-circle"></i> Add Category</h3></div>
     <div class="card-body">
       <form method="POST">
         <div class="form-group">
-          <label>Category Name *</label>
+          <label>Category Name <span style="color:#dc2626;">*</span></label>
           <input type="text" name="name" class="form-control" required placeholder="e.g., E-Commerce Packages">
         </div>
         <div class="form-group">
@@ -44,17 +49,52 @@
             <option value="software">Software Packages</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea name="description" class="form-control"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Sort Order</label>
-          <input type="number" name="sort_order" class="form-control" value="1">
-        </div>
+        <div class="form-group"><label>Description</label><textarea name="description" class="form-control"></textarea></div>
+        <div class="form-group"><label>Sort Order</label><input type="number" name="sort_order" class="form-control" value="1"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;"><i class="bi bi-plus-lg"></i> Add Category</button>
       </form>
     </div>
   </div>
 </div>
+
+<!-- Edit Category Modal -->
+<div class="modal-overlay" id="editCatModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h3><i class="bi bi-pencil-square"></i> Edit Category</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editCatModal')">&times;</button>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="editCatForm">
+        <div class="form-group"><label>Category Name <span style="color:#dc2626;">*</span></label><input type="text" name="name" id="ec_name" class="form-control" required></div>
+        <div class="form-group">
+          <label>Catalog Type</label>
+          <select name="package_type" id="ec_type" class="form-control">
+            <option value="website">Website Packages</option>
+            <option value="software">Software Packages</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Description</label><textarea name="description" id="ec_desc" class="form-control"></textarea></div>
+        <div class="form-group"><label>Sort Order</label><input type="number" name="sort_order" id="ec_order" class="form-control"></div>
+        <div class="flex" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editCatModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editCategory(btn) {
+  document.getElementById('editCatForm').action = `/categories/${btn.dataset.id}/edit`;
+  document.getElementById('ec_name').value = btn.dataset.name;
+  document.getElementById('ec_type').value = btn.dataset.type;
+  document.getElementById('ec_desc').value = btn.dataset.desc;
+  document.getElementById('ec_order').value = btn.dataset.order;
+  openModal('editCatModal');
+}
+</script>
 {% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Orders & Projects{% endblock %}
+{% block page_title %}Orders / Projects{% endblock %}
+
+{% block content %}
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header"><h3>Active &amp; Completed Projects ({{ projects|length }})</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Project</th><th>Client</th><th>Value / Paid</th><th>Target Date</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in projects %}
+          <tr>
+            <td><strong>{{ p.project_code }}</strong><br><span class="text-sm">{{ p.title }}</span></td>
+            <td class="text-sm">{{ p.client.company_name or p.client.name }}</td>
+            <td class="text-sm">
+              <strong>{{ p.total_value|inr }}</strong><br>
+              <span style="color:#059669;">Paid: {{ p.paid_amount|inr }}</span><br>
+              <span class="text-muted">Due: {{ p.pending_amount|inr }}</span>
+            </td>
+            <td class="text-sm">{{ p.target_date or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('project_status', proj_id=p.id) }}">
+                <select name="status" class="form-control" style="padding:4px 8px;font-size:12px;width:138px;" onchange="this.form.submit()">
+                  {% for st in ['Pending Advance', 'In Progress', 'Design Review', 'Testing', 'Completed', 'On Hold'] %}
+                    <option value="{{ st }}" {% if p.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-muted" style="text-align:center;">No projects yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Create Project</h3></div>
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group"><label>Project Title *</label><input type="text" name="title" class="form-control" required></div>
+        <div class="form-group">
+          <label>Client *</label>
+          <select name="client_id" class="form-control" required>
+            {% for c in clients %}<option value="{{ c.id }}">{{ c.company_name or c.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Package</label>
+          <select name="package_id" class="form-control">
+            <option value="">-- Custom --</option>
+            {% for pk in packages %}<option value="{{ pk.id }}">{{ pk.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Type</label>
+            <select name="project_type" class="form-control">
+              <option value="website">Website</option>
+              <option value="software">Software</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Total Value (₹)</label><input type="number" step="any" name="total_value" class="form-control" required></div>
+          <div class="form-group"><label>Start Date</label><input type="date" name="start_date" class="form-control"></div>
+          <div class="form-group"><label>Target Date</label><input type="date" name="target_date" class="form-control"></div>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea name="notes" class="form-control"></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Project</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

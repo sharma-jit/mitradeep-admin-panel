@@ -143,6 +143,33 @@
     </div>
   </div>
 </div>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <h3><i class="bi bi-arrow-repeat"></i> Upcoming Renewals (Next 45 Days)</h3>
+    <a href="{{ url_for('renewals') }}" class="btn btn-outline btn-sm">Manage Renewals</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Client</th><th>Renewal Date</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in upcoming_renewals %}
+        <tr>
+          <td><strong>{{ r.item_name }}</strong></td>
+          <td class="text-sm">{{ r.client.company_name or r.client.name }}</td>
+          <td class="text-sm">{{ r.renewal_date }}</td>
+          <td><strong>{{ r.amount|inr }}</strong></td>
+          <td>
+            <span class="badge {% if r.status == 'Expired' %}badge-danger{% elif r.status == 'Due Soon' %}badge-warning{% else %}badge-success{% endif %}">{{ r.status }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-muted" style="text-align:center;padding:22px;">No renewals due in the next 45 days.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}

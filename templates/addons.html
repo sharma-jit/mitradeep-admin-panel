@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Add-on Services{% endblock %}
+{% block page_title %}Add-on Services{% endblock %}
+
+{% block content %}
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header"><h3>Configured Add-on Services ({{ addons|length }})</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Service</th><th>Pricing</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for a in addons %}
+          <tr>
+            <td><strong>{{ a.name }}</strong><br><span class="text-muted text-sm">{{ a.description }}</span></td>
+            <td><strong>{{ a.price_label }}</strong></td>
+            <td><span class="badge {% if a.is_active %}badge-success{% else %}badge-slate{% endif %}">{{ 'Active' if a.is_active else 'Inactive' }}</span></td>
+            <td>
+              <div class="flex">
+                <form method="POST" action="{{ url_for('addon_toggle', addon_id=a.id) }}">
+                  <button class="btn btn-outline btn-sm">{{ 'Disable' if a.is_active else 'Enable' }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('addon_delete', addon_id=a.id) }}" onsubmit="return confirm('Delete add-on?');">
+                  <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Add New Add-on Service</h3></div>
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label>Service Name *</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g., Payment gateway integration">
+        </div>
+        <div class="form-group">
+          <label>Price Label *</label>
+          <input type="text" name="price_label" class="form-control" required placeholder="e.g., ₹2,999–₹5,999">
+        </div>
+        <div class="form-group">
+          <label>Base Price (₹)</label>
+          <input type="number" step="any" name="base_price" class="form-control" placeholder="2999">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="bi bi-plus-lg"></i> Add Service</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

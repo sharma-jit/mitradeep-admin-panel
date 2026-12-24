@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Packages{% endblock %}
+{% block page_title %}{% if pkg_type == 'software' %}Software Packages{% elif pkg_type == 'website' %}Website Packages{% else %}All Packages{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('package_new', type='software' if pkg_type == 'software' else 'website') }}" class="btn btn-primary btn-sm">
+  <i class="bi bi-plus-lg"></i> Add New Package
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body flex-between">
+    <div class="tabs">
+      <a href="{{ url_for('packages', type='website') }}" class="tab {% if pkg_type == 'website' %}active{% endif %}">
+        <i class="bi bi-globe2"></i> Website Packages
+      </a>
+      <a href="{{ url_for('packages', type='software') }}" class="tab {% if pkg_type == 'software' %}active{% endif %}">
+        <i class="bi bi-cpu"></i> Software Packages
+      </a>
+      <a href="{{ url_for('packages', type='all') }}" class="tab {% if pkg_type == 'all' %}active{% endif %}">All</a>
+    </div>
+
+    <form method="GET" class="flex" style="flex-wrap:wrap;">
+      <input type="hidden" name="type" value="{{ pkg_type }}">
+      <input type="text" name="q" value="{{ q }}" class="form-control" style="width:200px;" placeholder="Search package...">
+      <select name="category_id" class="form-control" style="width:200px;" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if selected_cat == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-control" style="width:130px;" onchange="this.form.submit()">
+        <option value="all" {% if status == 'all' %}selected{% endif %}>All Status</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="pkg-grid">
+  {% for pkg in packages %}
+  <div class="pkg-card {% if pkg.is_featured %}featured{% endif %}">
+    <div class="flex-between">
+      <span class="badge {% if pkg.package_type == 'website' %}badge-indigo{% else %}badge-info{% endif %}">
+        {{ pkg.category.name if pkg.category else pkg.package_type|title }}
+      </span>
+      <div class="flex">
+        {% if pkg.badge %}<span class="badge badge-warning">{{ pkg.badge }}</span>{% endif %}
+        <span class="badge {% if pkg.is_active %}badge-success{% else %}badge-slate{% endif %}">
+          {{ 'Active' if pkg.is_active else 'Inactive' }}
+        </span>
+      </div>
+    </div>
+
+    <h3 style="margin:12px 0 2px;font-size:17px;">{{ pkg.name }}</h3>
+    {% if pkg.target_audience %}
+      <div class="text-muted text-sm">{{ pkg.target_audience }}</div>
+    {% endif %}
+
+    <div class="pkg-price">
+      {{ pkg.display_price }}
+      {% if pkg.discount_price %}
+        <span class="text-sm" style="color:#059669;font-weight:600;margin-left:6px;">Offer: {{ pkg.discount_price|inr }}</span>
+      {% endif %}
+    </div>
+    <div class="text-muted text-sm">
+      {{ pkg.duration }} &bull; {{ pkg.num_pages or 'Custom' }} &bull; Support: {{ pkg.support_duration }}
+      {% if pkg.admin_panel %} &bull; <strong style="color:#4f46e5;">CMS/Admin</strong>{% endif %}
+    </div>
+
+    <ul class="pkg-features">
+      {% for f in pkg.features[:7] %}
+        <li><i class="bi bi-check-circle-fill"></i> <span>{{ f.feature_text }}</span></li>
+      {% endfor %}
+      {% if pkg.features|length > 7 %}
+        <li class="text-muted text-sm">+ {{ pkg.features|length - 7 }} more features</li>
+      {% endif %}
+    </ul>
+
+    <div class="pkg-actions">
+      <a href="{{ url_for('package_edit', pkg_id=pkg.id) }}" class="btn btn-outline btn-sm"><i class="bi bi-pencil"></i> Edit</a>
+      <a href="{{ url_for('quotation_new', package_id=pkg.id) }}" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-text"></i> Quote</a>
+      <form method="POST" action="{{ url_for('package_toggle', pkg_id=pkg.id) }}" style="margin-left:auto;">
+        <button type="submit" class="btn btn-outline btn-sm">{{ 'Disable' if pkg.is_active else 'Enable' }}</button>
+      </form>
+      <form method="POST" action="{{ url_for('package_delete', pkg_id=pkg.id) }}" onsubmit="return confirm('Delete package {{ pkg.name }}?');">
+        <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="grid-column:1/-1;text-align:center;padding:40px;">
+    <p class="text-muted">No packages found matching your filter.</p>
+    <a href="{{ url_for('package_new', type=pkg_type if pkg_type != 'all' else 'website') }}" class="btn btn-primary">Add First Package</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

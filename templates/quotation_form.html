@@ -9,7 +9,10 @@
     <a href="{{ url_for('quotations') }}" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
   </div>
   <div class="card-body">
-    <form method="POST">
+    <form method="POST" id="quoteForm">
+      {% if selected_lead %}
+      <input type="hidden" name="lead_id" value="{{ selected_lead.id }}">
+      {% endif %}
       <div class="form-grid">
         <div class="form-group">
           <label>Select Existing Client (Optional)</label>
@@ -27,17 +30,17 @@
           <select name="package_id" class="form-control" id="packageSelect" onchange="loadPackage(this.value)">
             <option value="">-- Custom Quotation --</option>
             {% for p in packages %}
-              <option value="{{ p.id }}" {% if request.args.get('package_id', type=int) == p.id %}selected{% endif %}>
+              <option value="{{ p.id }}" {% if selected_package_id == p.id %}selected{% endif %}>
                 [{{ p.package_type|title }}] {{ p.name }} — {{ p.display_price }}
               </option>
             {% endfor %}
           </select>
         </div>
 
-        <div class="form-group"><label>Client Name *</label><input type="text" name="client_name" id="clientName" class="form-control" required placeholder="e.g., Dr. Rajesh Verma"></div>
-        <div class="form-group"><label>Company / Business</label><input type="text" name="client_company" id="clientCompany" class="form-control" placeholder="e.g., Apex Care Hospital"></div>
-        <div class="form-group"><label>Phone</label><input type="text" name="client_phone" id="clientPhone" class="form-control"></div>
-        <div class="form-group"><label>Email</label><input type="email" name="client_email" id="clientEmail" class="form-control"></div>
+        <div class="form-group"><label>Client Name *</label><input type="text" name="client_name" id="clientName" class="form-control" required value="{{ selected_lead.name if selected_lead else '' }}" placeholder="e.g., Dr. Rajesh Verma"></div>
+        <div class="form-group"><label>Company / Business</label><input type="text" name="client_company" id="clientCompany" class="form-control" value="{{ selected_lead.company_name if selected_lead else '' }}" placeholder="e.g., Apex Care Hospital"></div>
+        <div class="form-group"><label>Phone</label><input type="text" name="client_phone" id="clientPhone" class="form-control" value="{{ selected_lead.phone if selected_lead else '' }}"></div>
+        <div class="form-group"><label>Email</label><input type="email" name="client_email" id="clientEmail" class="form-control" value="{{ selected_lead.email if selected_lead else '' }}"></div>
 
         <div class="form-group"><label>Quotation Title *</label><input type="text" name="title" id="quoteTitle" class="form-control" required value="Website Development Package"></div>
         <div class="form-group">
@@ -144,6 +147,14 @@ function addItemRow() {
   `;
   c.appendChild(div);
 }
+
+document.getElementById('quoteForm').addEventListener('submit', function() {
+  const rows = document.querySelectorAll('#itemsContainer .item-row');
+  rows.forEach((row, idx) => {
+    const cb = row.querySelector('input[type="checkbox"][name="item_as_applicable[]"]');
+    if (cb) cb.value = String(idx);
+  });
+});
 
 const initPkg = document.getElementById('packageSelect').value;
 if (initPkg) loadPackage(initPkg);

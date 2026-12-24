@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} — Mitradeep Technologies Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">M</div>
+        <div class="brand-text">
+          <strong>Mitradeep Tech</strong>
+          <span>Admin & Package Panel</span>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Overview</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+        <a href="{{ url_for('sales_tracker') }}" class="nav-link {% if request.endpoint == 'sales_tracker' %}active{% endif %}">
+          <i class="bi bi-bullseye"></i> Daily Sales Tracker
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Package Catalog</div>
+        <a href="{{ url_for('packages', type='website') }}" class="nav-link {% if request.endpoint in ('packages', 'package_new', 'package_edit') and request.args.get('type', 'website') == 'website' %}active{% endif %}">
+          <i class="bi bi-globe2"></i> Website Packages
+        </a>
+        <a href="{{ url_for('packages', type='software') }}" class="nav-link {% if request.endpoint == 'packages' and request.args.get('type') == 'software' %}active{% endif %}">
+          <i class="bi bi-cpu"></i> Software Packages
+        </a>
+        <a href="{{ url_for('categories') }}" class="nav-link {% if request.endpoint == 'categories' %}active{% endif %}">
+          <i class="bi bi-tags"></i> Categories
+        </a>
+        <a href="{{ url_for('addons') }}" class="nav-link {% if request.endpoint == 'addons' %}active{% endif %}">
+          <i class="bi bi-puzzle"></i> Add-on Services
+        </a>
+        <a href="{{ url_for('renewals') }}" class="nav-link {% if request.endpoint == 'renewals' %}active{% endif %}">
+          <i class="bi bi-arrow-repeat"></i> Renewals & AMC
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">CRM & Operations</div>
+        <a href="{{ url_for('leads') }}" class="nav-link {% if request.endpoint == 'leads' %}active{% endif %}">
+          <i class="bi bi-funnel"></i> Leads Management
+        </a>
+        <a href="{{ url_for('clients') }}" class="nav-link {% if request.endpoint == 'clients' %}active{% endif %}">
+          <i class="bi bi-building"></i> Clients
+        </a>
+        <a href="{{ url_for('quotations') }}" class="nav-link {% if request.endpoint in ('quotations', 'quotation_new', 'quotation_view') %}active{% endif %}">
+          <i class="bi bi-file-earmark-text"></i> Quotations
+        </a>
+        <a href="{{ url_for('projects') }}" class="nav-link {% if request.endpoint == 'projects' %}active{% endif %}">
+          <i class="bi bi-kanban"></i> Orders / Projects
+        </a>
+        <a href="{{ url_for('payments') }}" class="nav-link {% if request.endpoint == 'payments' %}active{% endif %}">
+          <i class="bi bi-currency-rupee"></i> Payments (50/30/20)
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">System</div>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('users') }}" class="nav-link {% if request.endpoint == 'users' %}active{% endif %}">
+          <i class="bi bi-people"></i> Users & Roles
+        </a>
+        {% endif %}
+        <a href="{{ url_for('activity_logs') }}" class="nav-link {% if request.endpoint == 'activity_logs' %}active{% endif %}">
+          <i class="bi bi-clock-history"></i> Activity Logs
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <strong>{{ current_user.name }}</strong>
+          <span>{{ current_user.role }}</span>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline" style="background:#1e293b;color:#fff;border-color:#334155;" title="Logout">
+          <i class="bi bi-box-arrow-right"></i>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+            <i class="bi bi-list"></i>
+          </button>
+          <h1 class="topbar-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}
+          <a href="{{ url_for('quotation_new') }}" class="btn btn-outline btn-sm"><i class="bi bi-file-earmark-plus"></i> New Quote</a>
+          <a href="{{ url_for('package_new') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add Package</a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">
+                  <span>{{ msg }}</span>
+                  <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;color:inherit;font-size:16px;">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

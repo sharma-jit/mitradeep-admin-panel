@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Quotations{% endblock %}
+{% block page_title %}Quotation Management{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('quotation_new') }}" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-plus"></i> New Quotation</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Quote #</th><th>Client</th><th>Package / Title</th><th>Total</th><th>Status</th><th>Valid Until</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for q in quotations %}
+        <tr>
+          <td><strong>{{ q.quote_number }}</strong></td>
+          <td>{{ q.client_company or q.client_name }}<br><span class="text-muted text-sm">{{ q.client_phone }}</span></td>
+          <td>{{ q.title }}<br><span class="badge {% if q.package_type == 'website' %}badge-indigo{% else %}badge-info{% endif %}">{{ q.package_type|title }}</span></td>
+          <td><strong>{{ q.total_amount|inr }}{% if q.gst_extra %}+{% endif %}</strong></td>
+          <td>
+            <span class="badge {% if q.status == 'Accepted' %}badge-success{% elif q.status == 'Sent' %}badge-indigo{% elif q.status == 'Rejected' %}badge-danger{% else %}badge-slate{% endif %}">
+              {{ q.status }}
+            </span>
+          </td>
+          <td class="text-sm">{{ q.valid_until or '—' }}</td>
+          <td>
+            <div class="flex">
+              <a href="{{ url_for('quotation_view', quote_id=q.id) }}" class="btn btn-outline btn-sm"><i class="bi bi-eye"></i> View</a>
+              <form method="POST" action="{{ url_for('quotation_delete', quote_id=q.id) }}" onsubmit="return confirm('Delete quotation?');">
+                <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No quotations created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

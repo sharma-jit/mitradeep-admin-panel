@@ -494,6 +494,16 @@ def create_app():
         flash("Renewal status updated.", "success")
         return redirect(url_for("renewals"))
 
+    @app.route("/renewals/<int:rec_id>/delete", methods=["POST"])
+    @login_required
+    def renewal_delete(rec_id):
+        rec = db.get_or_404(RenewalRecord, rec_id)
+        db.session.delete(rec)
+        db.session.commit()
+        log_action("Deleted Renewal", "RenewalRecord", rec_id, rec.item_name)
+        flash("Renewal record deleted.", "info")
+        return redirect(url_for("renewals"))
+
     # ---------- Leads ----------
     @app.route("/leads", methods=["GET", "POST"])
     @login_required
@@ -740,6 +750,10 @@ def create_app():
     @login_required
     def quotation_convert(quote_id):
         q = db.get_or_404(Quotation, quote_id)
+        existing = Project.query.filter_by(quotation_id=q.id).first()
+        if existing:
+            flash(f"Quotation already converted to project {existing.project_code}.", "info")
+            return redirect(url_for("projects"))
         client_id = q.client_id
         if not client_id:
             c = Client(name=q.client_name, company_name=q.client_company, phone=q.client_phone, email=q.client_email)
@@ -823,6 +837,17 @@ def create_app():
         db.session.commit()
         log_action("Updated Project Status", "Project", proj.id, f"{proj.project_code} -> {proj.status}")
         flash(f"Project status updated to {proj.status}.", "success")
+        return redirect(url_for("projects"))
+
+    @app.route("/projects/<int:proj_id>/delete", methods=["POST"])
+    @login_required
+    def project_delete(proj_id):
+        proj = db.get_or_404(Project, proj_id)
+        code = proj.project_code
+        db.session.delete(proj)
+        db.session.commit()
+        log_action("Deleted Project", "Project", proj_id, code)
+        flash(f"Project {code} deleted.", "info")
         return redirect(url_for("projects"))
 
     # ---------- Payments ----------

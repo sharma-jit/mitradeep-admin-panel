@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if pkg else 'Add' }} Package{% endblock %}
+{% block page_title %}{{ 'Edit Package: ' + pkg.name if pkg else 'Add New Package' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3>Package Details &amp; Dynamic Features</h3>
+    <a href="{{ url_for('packages', type=pkg.package_type if pkg else default_type) }}" class="btn btn-outline btn-sm">
+      <i class="bi bi-arrow-left"></i> Back to Packages
+    </a>
+  </div>
+  <div class="card-body">
+    <form method="POST">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Package Name *</label>
+          <input type="text" name="name" class="form-control" required value="{{ pkg.name if pkg else '' }}" placeholder="e.g., Gold Website">
+        </div>
+        <div class="form-group">
+          <label>Catalog Type *</label>
+          <select name="package_type" class="form-control">
+            {% set cur_type = pkg.package_type if pkg else default_type %}
+            <option value="website" {% if cur_type == 'website' %}selected{% endif %}>Website Development Package</option>
+            <option value="software" {% if cur_type == 'software' %}selected{% endif %}>Software Development Package</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Package Category</label>
+          <select name="category_id" class="form-control">
+            <option value="">-- Select Category --</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}" {% if pkg and pkg.category_id == c.id %}selected{% endif %}>
+                [{{ c.package_type|title }}] {{ c.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Badge / Label</label>
+          <input type="text" name="badge" class="form-control" value="{{ pkg.badge if pkg else '' }}" placeholder="e.g., Popular choice, Industry Special">
+        </div>
+
+        <div class="form-group">
+          <label>Base Price (₹)</label>
+          <input type="number" step="any" name="price" class="form-control" value="{{ pkg.price if pkg and pkg.price is not none else '' }}" placeholder="17999">
+        </div>
+        <div class="form-group">
+          <label>Discount Price (₹)</label>
+          <input type="number" step="any" name="discount_price" class="form-control" value="{{ pkg.discount_price if pkg and pkg.discount_price is not none else '' }}" placeholder="15999">
+        </div>
+
+        <div class="form-group">
+          <label>Display Price Label (Optional override)</label>
+          <input type="text" name="price_label" class="form-control" value="{{ pkg.price_label if pkg else '' }}" placeholder="e.g., ₹17,999 or ₹19,999–₹34,999 or Get a Quote">
+        </div>
+        <div class="form-group">
+          <label>Package Duration</label>
+          <input type="text" name="duration" class="form-control" value="{{ pkg.duration if pkg else 'One Time' }}" placeholder="One Time">
+        </div>
+
+        <div class="form-group">
+          <label>Number of Pages / Scope</label>
+          <input type="text" name="num_pages" class="form-control" value="{{ pkg.num_pages if pkg else '' }}" placeholder="e.g., 8–10 Pages or Custom Modules">
+        </div>
+        <div class="form-group">
+          <label>Support Duration</label>
+          <input type="text" name="support_duration" class="form-control" value="{{ pkg.support_duration if pkg else '3 Months' }}" placeholder="e.g., 3 Months">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Target Audience</label>
+        <input type="text" name="target_audience" class="form-control" value="{{ pkg.target_audience if pkg else '' }}" placeholder="e.g., Professional companies & institutes">
+      </div>
+
+      <div class="form-group">
+        <label>Package Description</label>
+        <textarea name="description" class="form-control" placeholder="Short summary shown in catalog & quotations...">{{ pkg.description if pkg else '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Inclusions &amp; Visibility Flags</label>
+        <div class="checkbox-row">
+          <label class="check-item"><input type="checkbox" name="is_custom_price" {% if pkg and pkg.is_custom_price %}checked{% endif %}> Custom Price / Get a Quote</label>
+          <label class="check-item"><input type="checkbox" name="domain_included" {% if pkg and pkg.domain_included %}checked{% endif %}> Domain Included</label>
+          <label class="check-item"><input type="checkbox" name="hosting_included" {% if pkg and pkg.hosting_included %}checked{% endif %}> Hosting Included</label>
+          <label class="check-item"><input type="checkbox" name="admin_panel" {% if pkg and pkg.admin_panel %}checked{% endif %}> Admin Panel Included</label>
+          <label class="check-item"><input type="checkbox" name="is_featured" {% if pkg and pkg.is_featured %}checked{% endif %}> Featured Package</label>
+          <label class="check-item"><input type="checkbox" name="is_active" {% if not pkg or pkg.is_active %}checked{% endif %}> Active</label>
+        </div>
+      </div>
+
+      <div class="form-group mt-2">
+        <div class="flex-between mb-2">
+          <label style="margin:0;font-size:14px;">Dynamic Package Features (Stored relationally in DB)</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addFeatureRow()"><i class="bi bi-plus-circle"></i> Add Feature</button>
+        </div>
+        <div id="features-container" style="display:flex;flex-direction:column;gap:8px;">
+          {% if pkg and pkg.features %}
+            {% for f in pkg.features %}
+            <div class="flex feature-row">
+              <input type="text" name="features[]" class="form-control" value="{{ f.feature_text }}" placeholder="Enter feature...">
+              <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="flex feature-row">
+              <input type="text" name="features[]" class="form-control" placeholder="e.g., Mobile responsive design">
+              <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="flex feature-row">
+              <input type="text" name="features[]" class="form-control" placeholder="e.g., WhatsApp integration">
+              <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mt-3 flex">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> {{ 'Save Changes' if pkg else 'Create Package' }}</button>
+        <a href="{{ url_for('packages', type=pkg.package_type if pkg else default_type) }}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addFeatureRow() {
+  const c = document.getElementById('features-container');
+  const div = document.createElement('div');
+  div.className = 'flex feature-row';
+  div.innerHTML = `<input type="text" name="features[]" class="form-control" placeholder="Enter feature..."><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>`;
+  c.appendChild(div);
+  div.querySelector('input').focus();
+}
+</script>
+{% endblock %}

@@ -46,9 +46,20 @@
               </form>
             </td>
             <td>
-              <form method="POST" action="{{ url_for('renewal_delete', rec_id=r.id) }}" onsubmit="return confirm('Delete renewal record?');">
-                <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
-              </form>
+              <div class="flex">
+                <button type="button" class="btn btn-outline btn-sm"
+                  data-id="{{ r.id }}"
+                  data-item="{{ r.item_name }}"
+                  data-plan="{{ r.renewal_plan_id or '' }}"
+                  data-date="{{ r.renewal_date }}"
+                  data-amount="{{ r.amount or 0 }}"
+                  data-status="{{ r.status }}"
+                  data-notes="{{ r.notes or '' }}"
+                  onclick="editRenewal(this)"><i class="bi bi-pencil"></i> Edit</button>
+                <form method="POST" action="{{ url_for('renewal_delete', rec_id=r.id) }}" onsubmit="return confirm('Delete renewal record?');">
+                  <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}
@@ -96,4 +107,51 @@
     </div>
   </div>
 </div>
+
+<!-- Edit Renewal Modal -->
+<div class="modal-overlay" id="editRenewalModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h3><i class="bi bi-pencil-square"></i> Edit Renewal Record</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editRenewalModal')">&times;</button>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="editRenewalForm">
+        <div class="form-group"><label>Renewal Item <span style="color:#dc2626;">*</span></label><input type="text" name="item_name" id="er_item" class="form-control" required></div>
+        <div class="form-group">
+          <label>AMC Plan</label>
+          <select name="renewal_plan_id" id="er_plan" class="form-control"><option value="">Custom</option>{% for p in plans %}<option value="{{ p.id }}">{{ p.name }} ({{ p.annual_price|inr }})</option>{% endfor %}</select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Renewal Date <span style="color:#dc2626;">*</span></label><input type="date" name="renewal_date" id="er_date" class="form-control" required></div>
+          <div class="form-group"><label>Amount (₹)</label><input type="number" step="any" name="amount" id="er_amount" class="form-control"></div>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" id="er_status" class="form-control">{% for st in ['Active', 'Due Soon', 'Expired', 'Renewed'] %}<option value="{{ st }}">{{ st }}</option>{% endfor %}</select>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea name="notes" id="er_notes" class="form-control"></textarea></div>
+        <div class="flex" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editRenewalModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editRenewal(btn) {
+  document.getElementById('editRenewalForm').action = `/renewals/${btn.dataset.id}/edit`;
+  document.getElementById('er_item').value = btn.dataset.item;
+  document.getElementById('er_plan').value = btn.dataset.plan;
+  document.getElementById('er_date').value = btn.dataset.date;
+  document.getElementById('er_amount').value = btn.dataset.amount;
+  document.getElementById('er_status').value = btn.dataset.status;
+  document.getElementById('er_notes').value = btn.dataset.notes;
+  openModal('editRenewalModal');
+}
+</script>
 {% endblock %}

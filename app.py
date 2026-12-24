@@ -583,12 +583,21 @@ def create_app():
     @login_required
     def clients():
         if request.method == "POST":
+            name = request.form.get("name", "").strip()
+            phone = request.form.get("phone", "").strip()
+            email = request.form.get("email", "").strip()
+            if not name or not phone or not email:
+                flash("Name, contact number, and email address are required.", "danger")
+                return redirect(url_for("clients"))
+            if "@" not in email:
+                flash("Please enter a valid email address.", "danger")
+                return redirect(url_for("clients"))
             client = Client(
-                name=request.form.get("name", "").strip(),
+                name=name,
                 company_name=request.form.get("company_name", "").strip(),
-                phone=request.form.get("phone", "").strip(),
-                email=request.form.get("email", "").strip(),
-                city=request.form.get("city", "Jaipur").strip(),
+                phone=phone,
+                email=email,
+                city=request.form.get("city", "Jaipur").strip() or "Jaipur",
                 address=request.form.get("address", "").strip(),
                 gstin=request.form.get("gstin", "").strip(),
                 notes=request.form.get("notes", "").strip(),
@@ -596,10 +605,68 @@ def create_app():
             db.session.add(client)
             db.session.commit()
             log_action("Created Client", "Client", client.id, client.name)
-            flash(f"Client '{client.name}' created.", "success")
-            return redirect(url_for("clients"))
+            flash(f"Client '{client.name}' created successfully.", "success")
+            return redirect(url_for("client_detail", client_id=client.id))
         all_clients = Client.query.order_by(Client.created_at.desc()).all()
-        return render_template("clients.html", clients=all_clients)
+        client_stats = {}
+        for c in all_clients:
+            total_val = sum((p.total_value or 0.0) for p in c.projects)
+            paid = sum((pay.amount or 0.0) for pay in c.payments if pay.status == "Received")
+            client_stats[c.id] = {
+                "total": total_val,
+                "paid": paid,
+                "due": max(0.0, total_val - paid),
+            }
+        return render_template("clients.html", clients=all_clients, client_stats=client_stats)
+
+    @app.route("/clients/<int:client_id>")
+    @login_required
+    def client_detail(client_id):
+        client = db.get_or_404(Client, client_id)
+        projects = Project.query.filter_by(client_id=client.id).order_by(Project.created_at.desc()).all()
+        payments = Payment.query.filter_by(client_id=client.id).order_by(Payment.payment_date.desc(), Payment.id.desc()).all()
+        quotations = Quotation.query.filter_by(client_id=client.id).order_by(Quotation.created_at.desc()).all()
+        renewals = RenewalRecord.query.filter_by(client_id=client.id).order_by(RenewalRecord.renewal_date.asc()).all()
+        total_value = sum((p.total_value or 0.0) for p in projects)
+        total_paid = sum((pay.amount or 0.0) for pay in payments if pay.status == "Received")
+        total_due = max(0.0, total_value - total_paid)
+        return render_template(
+            "client_detail.html",
+            client=client,
+            projects=projects,
+            payments=payments,
+            quotations=quotations,
+            renewals=renewals,
+            total_value=total_value,
+            total_paid=total_paid,
+            total_due=total_due,
+        )
+
+    @app.route("/clients/<int:client_id>/edit", methods=["POST"])
+    @login_required
+    def client_edit(client_id):
+        client = db.get_or_404(Client, client_id)
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        email = request.form.get("email", "").strip()
+        if not name or not phone or not email:
+            flash("Name, contact number, and email address are required.", "danger")
+            return redirect(url_for("client_detail", client_id=client.id))
+        if "@" not in email:
+            flash("Please enter a valid email address.", "danger")
+            return redirect(url_for("client_detail", client_id=client.id))
+        client.name = name
+        client.company_name = request.form.get("company_name", "").strip()
+        client.phone = phone
+        client.email = email
+        client.city = request.form.get("city", "Jaipur").strip() or "Jaipur"
+        client.gstin = request.form.get("gstin", "").strip()
+        client.address = request.form.get("address", "").strip()
+        client.notes = request.form.get("notes", "").strip()
+        db.session.commit()
+        log_action("Updated Client", "Client", client.id, f"{client.name} profile updated")
+        flash("Client details updated.", "success")
+        return redirect(url_for("client_detail", client_id=client.id))
 
     @app.route("/clients/<int:client_id>/delete", methods=["POST"])
     @login_required
@@ -872,7 +939,7 @@ def create_app():
             db.session.commit()
             log_action("Recorded Payment", "Payment", pay.id, f"₹{pay.amount:,.0f} for {proj.project_code} ({pay.milestone})")
             flash(f"Payment of ₹{pay.amount:,.0f} recorded.", "success")
-            return redirect(url_for("payments"))
+            return redirect(request.referrer or url_for("payments"))
 
         all_payments = Payment.query.order_by(Payment.payment_date.desc(), Payment.id.desc()).all()
         projects = Project.query.order_by(Project.created_at.desc()).all()

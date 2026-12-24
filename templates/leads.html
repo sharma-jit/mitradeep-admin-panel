@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Leads Management{% endblock %}
+{% block page_title %}Leads Management{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body flex-between">
+    <div class="flex" style="flex-wrap:wrap;">
+      {% for st in ['all', 'New', 'Contacted', 'Interested', 'Quotation Sent', 'Won', 'Lost'] %}
+        <a href="{{ url_for('leads', status=st, source=source_filter) }}" class="btn btn-sm {% if status_filter == st %}btn-primary{% else %}btn-outline{% endif %}">
+          {{ 'All' if st == 'all' else st }}
+        </a>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="document.getElementById('addLeadBox').style.display='block'">
+      <i class="bi bi-plus-lg"></i> Add Lead
+    </button>
+  </div>
+</div>
+
+<div class="card mb-3" id="addLeadBox" style="display:none;">
+  <div class="card-header">
+    <h3>New Lead</h3>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('addLeadBox').style.display='none'">Close</button>
+  </div>
+  <div class="card-body">
+    <form method="POST">
+      <div class="form-grid">
+        <div class="form-group"><label>Contact Name *</label><input type="text" name="name" class="form-control" required></div>
+        <div class="form-group"><label>Company / Business</label><input type="text" name="company_name" class="form-control"></div>
+        <div class="form-group"><label>Phone / WhatsApp</label><input type="text" name="phone" class="form-control"></div>
+        <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control"></div>
+        <div class="form-group">
+          <label>Lead Source</label>
+          <select name="source" class="form-control">
+            {% for src in ['Google Maps', 'IndiaMART', 'Justdial', 'LinkedIn', 'Instagram', 'Vendor', 'Referral', 'Website'] %}
+              <option value="{{ src }}">{{ src }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Interest Type</label>
+          <select name="interest_type" class="form-control">
+            <option value="website">Website</option>
+            <option value="software">Software</option>
+            <option value="both">Both</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Target Package</label>
+          <select name="package_id" class="form-control">
+            <option value="">-- Optional --</option>
+            {% for p in packages %}<option value="{{ p.id }}">[{{ p.package_type|title }}] {{ p.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Estimated Value (₹)</label><input type="number" step="any" name="estimated_value" class="form-control" placeholder="17999"></div>
+        <div class="form-group"><label>Follow-up Date</label><input type="date" name="follow_up_date" class="form-control"></div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" class="form-control">
+            {% for st in ['New', 'Contacted', 'Interested', 'Quotation Sent', 'Won', 'Lost'] %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Notes</label><textarea name="notes" class="form-control"></textarea></div>
+      <button type="submit" class="btn btn-primary">Save Lead</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lead</th><th>Contact</th><th>Source</th><th>Package / Interest</th><th>Est. Value</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for l in leads %}
+        <tr>
+          <td><strong>{{ l.name }}</strong><br><span class="text-muted text-sm">{{ l.company_name or '—' }}</span></td>
+          <td class="text-sm">{{ l.phone or '—' }}<br><span class="text-muted">{{ l.email or '' }}</span></td>
+          <td><span class="badge badge-slate">{{ l.source }}</span></td>
+          <td class="text-sm">{{ l.package.name if l.package else l.interest_type|title }}</td>
+          <td><strong>{{ l.estimated_value|inr }}</strong></td>
+          <td>
+            <form method="POST" action="{{ url_for('lead_status', lead_id=l.id) }}">
+              <select name="status" class="form-control" style="padding:4px 8px;font-size:12px;width:130px;" onchange="this.form.submit()">
+                {% for st in ['New', 'Contacted', 'Interested', 'Quotation Sent', 'Won', 'Lost'] %}
+                  <option value="{{ st }}" {% if l.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>
+            <div class="flex">
+              {% if l.status != 'Won' %}
+              <form method="POST" action="{{ url_for('lead_convert', lead_id=l.id) }}">
+                <button class="btn btn-success btn-sm" title="Convert to Client"><i class="bi bi-person-check"></i></button>
+              </form>
+              {% endif %}
+              <a href="{{ url_for('quotation_new', package_id=l.package_id or '', lead_id=l.id) }}" class="btn btn-outline btn-sm" title="Create Quote"><i class="bi bi-file-earmark-plus"></i></a>
+              <form method="POST" action="{{ url_for('lead_delete', lead_id=l.id) }}" onsubmit="return confirm('Delete lead?');">
+                <button class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No leads found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

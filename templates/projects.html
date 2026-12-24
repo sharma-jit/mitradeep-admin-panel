@@ -30,9 +30,21 @@
               </form>
             </td>
             <td>
-              <form method="POST" action="{{ url_for('project_delete', proj_id=p.id) }}" onsubmit="return confirm('Delete project {{ p.project_code }}?');">
-                <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
-              </form>
+              <div class="flex">
+                <button type="button" class="btn btn-outline btn-sm"
+                  data-id="{{ p.id }}"
+                  data-title="{{ p.title }}"
+                  data-type="{{ p.project_type }}"
+                  data-val="{{ p.total_value or 0 }}"
+                  data-status="{{ p.status }}"
+                  data-start="{{ p.start_date or '' }}"
+                  data-target="{{ p.target_date or '' }}"
+                  data-notes="{{ p.notes or '' }}"
+                  onclick="editProject(this)"><i class="bi bi-pencil"></i> Edit</button>
+                <form method="POST" action="{{ url_for('project_delete', proj_id=p.id) }}" onsubmit="return confirm('Delete project {{ p.project_code }}?');">
+                  <button class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}
@@ -79,4 +91,52 @@
     </div>
   </div>
 </div>
+
+<!-- Edit Project Modal -->
+<div class="modal-overlay" id="editProjectModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h3><i class="bi bi-pencil-square"></i> Edit Project</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editProjectModal')">&times;</button>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="editProjectForm">
+        <div class="form-group"><label>Project Title <span style="color:#dc2626;">*</span></label><input type="text" name="title" id="ep_title" class="form-control" required></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Type</label><select name="project_type" id="ep_type" class="form-control"><option value="website">Website</option><option value="software">Software</option></select></div>
+          <div class="form-group"><label>Total Value (₹) <span style="color:#dc2626;">*</span></label><input type="number" step="any" name="total_value" id="ep_val" class="form-control" required></div>
+          <div class="form-group"><label>Start Date</label><input type="date" name="start_date" id="ep_start" class="form-control"></div>
+          <div class="form-group"><label>Target Date</label><input type="date" name="target_date" id="ep_target" class="form-control"></div>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" id="ep_status" class="form-control">
+            {% for st in ['Pending Advance', 'In Progress', 'Design Review', 'Testing', 'Completed', 'On Hold'] %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea name="notes" id="ep_notes" class="form-control"></textarea></div>
+        <div class="flex" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editProjectModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editProject(btn) {
+  document.getElementById('editProjectForm').action = `/projects/${btn.dataset.id}/edit`;
+  document.getElementById('ep_title').value = btn.dataset.title;
+  document.getElementById('ep_type').value = btn.dataset.type;
+  document.getElementById('ep_val').value = btn.dataset.val;
+  document.getElementById('ep_start').value = btn.dataset.start;
+  document.getElementById('ep_target').value = btn.dataset.target;
+  document.getElementById('ep_status').value = btn.dataset.status;
+  document.getElementById('ep_notes').value = btn.dataset.notes;
+  openModal('editProjectModal');
+}
+</script>
 {% endblock %}

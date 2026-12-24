@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Renewals & AMC{% endblock %}
+{% block page_title %}Renewal &amp; Annual Maintenance{% endblock %}
+
+{% block content %}
+<div class="grid-4 mb-3">
+  {% for plan in plans %}
+  <div class="card">
+    <div class="card-body">
+      <div class="flex-between">
+        <span class="badge badge-indigo">AMC Plan</span>
+        <strong style="font-size:18px;">{{ plan.annual_price|inr }}/yr</strong>
+      </div>
+      <h3 style="margin:10px 0 4px;">{{ plan.name }}</h3>
+      <p class="text-muted text-sm" style="margin:0 0 10px;">{{ plan.description }}</p>
+      <ul class="pkg-features" style="margin:0;">
+        {% for line in plan.features_text.splitlines() if line.strip() %}
+          <li><i class="bi bi-check-circle-fill"></i><span>{{ line }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header"><h3>Client Renewal Records</h3></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Client / Item</th><th>Plan</th><th>Renewal Date</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><strong>{{ r.item_name }}</strong><br><span class="text-muted text-sm">{{ r.client.company_name or r.client.name }}</span></td>
+            <td>{{ r.plan.name if r.plan else 'Custom' }}</td>
+            <td>{{ r.renewal_date }}</td>
+            <td>{{ r.amount|inr }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('renewal_status', rec_id=r.id) }}">
+                <select name="status" class="form-control" style="padding:4px 8px;font-size:12px;width:115px;" onchange="this.form.submit()">
+                  {% for st in ['Active', 'Due Soon', 'Expired', 'Renewed'] %}
+                    <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-muted" style="text-align:center;">No renewal records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Add Client Renewal</h3></div>
+    <div class="card-body">
+      <form method="POST">
+        <input type="hidden" name="form_kind" value="record">
+        <div class="form-group">
+          <label>Client *</label>
+          <select name="client_id" class="form-control" required>
+            {% for c in clients %}<option value="{{ c.id }}">{{ c.company_name or c.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Renewal Item *</label>
+          <input type="text" name="item_name" class="form-control" required placeholder="e.g., Website AMC 2027">
+        </div>
+        <div class="form-group">
+          <label>AMC Plan</label>
+          <select name="renewal_plan_id" class="form-control">
+            <option value="">Custom</option>
+            {% for p in plans %}<option value="{{ p.id }}">{{ p.name }} ({{ p.annual_price|inr }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Renewal Date</label>
+            <input type="date" name="renewal_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" step="any" name="amount" class="form-control" placeholder="4999">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Renewal</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -33,10 +33,11 @@
 
       <div class="nav-section">
         <div class="nav-label">Package Catalog</div>
-        <a href="{{ url_for('packages', type='website') }}" class="nav-link {% if request.endpoint in ('packages', 'package_new', 'package_edit') and request.args.get('type', 'website') == 'website' %}active{% endif %}">
+        {% set active_pkg_type = pkg.package_type if pkg is defined and pkg else request.args.get('type', 'website') %}
+        <a href="{{ url_for('packages', type='website') }}" class="nav-link {% if request.endpoint in ('packages', 'package_new', 'package_edit') and active_pkg_type == 'website' %}active{% endif %}">
           <i class="bi bi-globe2"></i> Website Packages
         </a>
-        <a href="{{ url_for('packages', type='software') }}" class="nav-link {% if request.endpoint == 'packages' and request.args.get('type') == 'software' %}active{% endif %}">
+        <a href="{{ url_for('packages', type='software') }}" class="nav-link {% if request.endpoint in ('packages', 'package_new', 'package_edit') and active_pkg_type == 'software' %}active{% endif %}">
           <i class="bi bi-cpu"></i> Software Packages
         </a>
         <a href="{{ url_for('categories') }}" class="nav-link {% if request.endpoint == 'categories' %}active{% endif %}">
@@ -91,11 +92,12 @@
         </a>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
 
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="mobile-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <button class="mobile-toggle" aria-label="Toggle Menu" onclick="toggleSidebar()">
             <i class="bi bi-list"></i>
           </button>
           <h1 class="topbar-title">{% block page_title %}Dashboard{% endblock %}</h1>
@@ -126,6 +128,16 @@
       </main>
     </div>
   </div>
+  <script>
+  function toggleSidebar(force) {
+    const sb = document.getElementById('sidebar');
+    const bd = document.getElementById('sidebarBackdrop');
+    if (!sb || !bd) return;
+    const isOpen = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', isOpen);
+    bd.classList.toggle('show', isOpen);
+  }
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

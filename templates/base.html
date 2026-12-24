@@ -145,14 +145,50 @@
     bd.classList.toggle('show', isOpen);
   }
 
-  // Toast auto-dismiss & manual close
+  // Toast helper (large green/red notifications)
   function dismissToast(el) {
     if (!el || el.classList.contains('hiding')) return;
     el.classList.add('hiding');
     setTimeout(() => el.remove(), 260);
   }
+  function showToast(message, type = 'danger') {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const iconMap = {
+      success: 'bi-check-circle-fill',
+      danger: 'bi-x-circle-fill',
+      warning: 'bi-exclamation-triangle-fill',
+      info: 'bi-info-circle-fill',
+    };
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.setAttribute('role', 'alert');
+    toast.innerHTML = `
+      <div class="toast-icon"><i class="bi ${iconMap[type] || iconMap.info}"></i></div>
+      <div class="toast-body"></div>
+      <button type="button" class="toast-close" aria-label="Close">&times;</button>
+      <div class="toast-progress"></div>
+    `;
+    toast.querySelector('.toast-body').textContent = message;
+    toast.querySelector('.toast-close').onclick = () => dismissToast(toast);
+    container.appendChild(toast);
+    setTimeout(() => dismissToast(toast), 4500);
+  }
   document.querySelectorAll('#toastContainer .toast').forEach((t, idx) => {
-    setTimeout(() => dismissToast(t), 4200 + idx * 350);
+    setTimeout(() => dismissToast(t), 4500 + idx * 350);
+  });
+
+  // Reusable Modal Helpers
+  function openModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.remove('open');
+  }
+  document.querySelectorAll('.modal-overlay').forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
   });
 
   // Top navigation loader bar
@@ -189,16 +225,48 @@
     });
   });
 
-  // Form submit loader + double-click guard
+  // Global form validation -> show big red toast message if required fields missing!
   document.querySelectorAll('form').forEach((form) => {
+    if ((form.getAttribute('method') || 'get').toLowerCase() === 'post') {
+      form.setAttribute('novalidate', 'novalidate');
+    }
     form.addEventListener('submit', (e) => {
       if (e.defaultPrevented) return;
+      const missing = [];
+      let firstInvalid = null;
+      form.querySelectorAll('[required]').forEach((el) => {
+        el.classList.remove('field-error');
+        const val = (el.value || '').trim();
+        const label = form.querySelector(`label[for="${el.id}"]`)?.textContent
+          || el.closest('.form-group')?.querySelector('label')?.textContent
+          || el.name
+          || 'Required field';
+        const cleanLabel = label.replace('*', '').trim();
+        if (!val) {
+          el.classList.add('field-error');
+          missing.push(cleanLabel);
+          if (!firstInvalid) firstInvalid = el;
+        } else if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          el.classList.add('field-error');
+          missing.push(`${cleanLabel} (valid email)`);
+          if (!firstInvalid) firstInvalid = el;
+        }
+      });
+      if (missing.length > 0) {
+        e.preventDefault();
+        if (firstInvalid) firstInvalid.focus();
+        showToast(`Please fill required fields: ${missing.join(', ')}`, 'danger');
+        return;
+      }
       startLoader();
       const btn = form.querySelector('button[type="submit"], button:not([type])');
       if (btn && !btn.classList.contains('is-loading')) {
         btn.classList.add('is-loading');
         setTimeout(() => { btn.disabled = true; }, 10);
       }
+    });
+    form.querySelectorAll('.form-control').forEach((el) => {
+      el.addEventListener('input', () => el.classList.remove('field-error'));
     });
   });
   </script>

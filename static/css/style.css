@@ -615,17 +615,17 @@ textarea.form-control { resize: vertical; min-height: 86px; }
   transition: width 0.15s ease, opacity 0.25s ease 0.1s;
 }
 
-/* Floating Toast Notifications */
+/* Floating Toast Notifications — Large, High-Contrast Green/Red */
 .toast-container {
   position: fixed;
-  top: 18px;
-  right: 18px;
-  z-index: 9990;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 390px;
-  width: calc(100% - 36px);
+  gap: 12px;
+  max-width: 440px;
+  width: calc(100% - 32px);
   pointer-events: none;
 }
 .toast {
@@ -633,47 +633,84 @@ textarea.form-control { resize: vertical; min-height: 86px; }
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 14px 16px;
-  border-radius: 13px;
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+  gap: 14px;
+  padding: 16px 18px 20px;
+  border-radius: 14px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28), 0 4px 10px rgba(15, 23, 42, 0.14);
   overflow: hidden;
-  animation: toastSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: toastSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .toast.hiding {
   animation: toastSlideOut 0.24s ease forwards;
 }
-.toast-icon { font-size: 19px; flex-shrink: 0; display: flex; }
-.toast-body { flex: 1; font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+.toast-icon { font-size: 24px; flex-shrink: 0; display: flex; color: #ffffff; }
+.toast-body { flex: 1; font-size: 14.5px; font-weight: 600; line-height: 1.45; letter-spacing: -0.005em; }
 .toast-close {
-  background: none;
+  background: rgba(255, 255, 255, 0.18);
   border: none;
-  font-size: 20px;
+  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  font-size: 19px;
   line-height: 1;
-  color: #94a3b8;
+  color: #ffffff;
   cursor: pointer;
-  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
-.toast-close:hover { color: #0f172a; }
+.toast-close:hover { background: rgba(255, 255, 255, 0.3); }
 .toast-progress {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 3px;
+  height: 4px;
   width: 100%;
-  animation: toastProgress 4.2s linear forwards;
+  background: rgba(255, 255, 255, 0.65);
+  animation: toastProgress 4.5s linear forwards;
 }
-.toast-success .toast-icon { color: #059669; }
-.toast-success .toast-progress { background: #10b981; }
-.toast-danger .toast-icon { color: #dc2626; }
-.toast-danger .toast-progress { background: #ef4444; }
-.toast-warning .toast-icon { color: #d97706; }
-.toast-warning .toast-progress { background: #f59e0b; }
-.toast-info .toast-icon { color: #0284c7; }
-.toast-info .toast-progress { background: #0ea5e9; }
+.toast-success { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+.toast-danger  { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+.toast-warning { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); }
+.toast-info    { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); }
+
+/* Field Validation Error State */
+.form-control.field-error {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+  box-shadow: 0 0 0 3.5px rgba(220, 38, 38, 0.16) !important;
+}
+
+/* Edit Modals */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(3px);
+  z-index: 5000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-card {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.35);
+  animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
 
 @keyframes toastSlideIn {
   from { opacity: 0; transform: translateX(28px) scale(0.96); }
